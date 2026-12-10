@@ -4,7 +4,7 @@ const AI = {
   gemini:   { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: 'GEMINI_API_KEY', model: process.env.GEMINI_MODEL || 'gemini-3.8-flash' },
   deepseek: { url: 'https://api.deepseek.com/chat/completions', key: 'DEEPSEEK_API_KEY', model: process.env.DEEPSEEK_MODEL || 'deepseek-flash' }
 };
-const WORD = '{"term":"word exactly as in the poem","meaning":"","symbolism":[""],"allusion":"","intertext":"","image":"English Wikipedia article title"}';
+const WORD = '{"term":"word exactly as in the poem","meaning":"one short sentence in very simple English","symbolism":[""],"allusion":"","intertext":"","image":"English Wikipedia article title"}';
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
