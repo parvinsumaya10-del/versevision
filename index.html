@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VerseVision</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#24497a,#0d2142 75%);color:#eef1f7;font:18px/1.5 'Crimson Pro',Georgia,serif}
+h1{margin:0;padding:12px;text-align:center;font-size:3.2rem;border-bottom:2px solid #c99a4e}
+h1 span{color:#e8a455}
+main{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;max-width:1400px;margin:auto;padding:20px}
+section,aside{background:#14305a;border:1px solid #3d5d8c;border-radius:6px;padding:18px}
+section{margin-bottom:20px}
+textarea,#poemView{width:100%;min-height:200px;background:#eeebe4;color:#1b1b22;border:0;border-radius:6px;padding:14px;font:inherit;font-size:1.2rem}
+#poemView{white-space:pre-wrap}
+.w{cursor:pointer;border-radius:3px}
+.w:hover{text-decoration:underline}
+.key{background:#93bde6}
+button{font:inherit;cursor:pointer;color:#fff;background:#173d70;border:1px solid #5278ad;border-radius:4px;padding:6px 18px}
+button.on{background:#175c48;border-color:#5fc49f}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,summary:focus-visible,.w:focus-visible{outline:3px solid #f0b45e}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+details{background:#d9d0c0;color:#17233a;border-radius:4px;margin-top:6px;padding:8px 14px}
+summary{cursor:pointer;font-weight:600}
+aside{align-self:start;position:sticky;top:12px;max-height:95vh;overflow:auto}
+aside img{width:100%;height:200px;object-fit:cover}
+aside h3{border-bottom:1px solid #56749f;margin:16px 0 6px}
+#status{min-height:1.5em;color:#f3c98b}
+@media(max-width:800px){main{grid-template-columns:1fr}aside{position:static}}
+</style>
+</head>
+<body>
+<h1>Verse<span>Vision</span></h1>
+<main>
+<div>
+  <section>
+    <label for="poem">Paste your poem below. After analysis, select any word to explore its meaning.</label>
+    <textarea id="poem" maxlength="6000" placeholder="Paste your poem here"></textarea>
+    <div id="poemView" hidden></div>
+    <div class="row"><button id="go">Analyze poem</button><button id="edit">Edit or replace poem</button></div>
+    <div id="status" role="status"></div>
+  </section>
+  <section>
+    Select an AI to generate the analysis:
+    <div class="row">
+      <button class="ai on" data-ai="chatgpt">ChatGPT</button>
+      <button class="ai" data-ai="gemini">Gemini</button>
+      <button class="ai" data-ai="deepseek">DeepSeek</button>
+      <button disabled title="Not connected in this version">Copilot</button>
+    </div>
+    <div id="results"></div>
+  </section>
+</div>
+<aside id="panel" aria-live="polite">Highlighted words and their meanings will appear here.</aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let provider = 'chatgpt', words = [], run = 0;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const list = a => `<ul>${[].concat(a || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+const clean = s => String(s).toLowerCase().replace(/[’']s\b/g, '').replace(/[^\p{L}\p{N} -]/gu, '').trim();
+const find = w => words.find(x => clean(x.term) === clean(w)) || words.find(x => clean(x.term).split(' ').includes(clean(w)));
+
+async function ask(extra) {
+  const r = await fetch('/api/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ poem: $('poem').value, provider, ...extra })
+  });
+  const data = await r.json().catch(() => ({ error: 'Server not found. Deploy the site with the api folder.' }));
+  if (!r.ok || data.error) throw new Error(data.error || 'Request failed.');
+  return data;
+}
+
+async function analyze() {
+  if (!$('poem').value.trim()) return $('status').textContent = 'Paste a poem first.';
+  const id = ++run;
+  $('status').textContent = 'Reading your poem…';
+  try {
+    const d = await ask();
+    if (id !== run) return;
+    words = d.words || [];
+    drawPoem();
+    const box = (title, body) => `<details open><summary>${title}</summary>${body}</details>`;
+    $('results').innerHTML =
+      box('Themes', list(d.themes)) +
+      box('General interpretation', `<p>${esc(d.interpretation)}</p>`) +
+      box('Figures of speech', (d.figures || []).map(f => `<p><b>${esc(f.name)}</b>: <i>${esc(f.quote)}</i><br>${esc(f.effect)}</p>`).join('')) +
+      box('Top 5 critical questions', list(d.questions));
+    if (words[0]) show(words[0]);
+    $('status').textContent = 'AI analysis can be wrong. Check allusions and sources.';
+  } catch (e) {
+    if (id === run) $('status').textContent = e.message;
+  }
+}
+
+function drawPoem() {
+  $('poemView').innerHTML = $('poem').value.split(/([\p{L}\p{N}’'-]+)/u).map((t, i) =>
+    i % 2 ? `<span class="w ${find(t) ? 'key' : ''}" tabindex="0">${esc(t)}</span>` : esc(t)).join('');
+  $('poem').hidden = true;
+  $('poemView').hidden = false;
+}
+
+async function pick(el) {
+  if (!el.classList.contains('w')) return;
+  let entry = find(el.textContent);
+  if (!entry) {
+    const id = run;
+    $('panel').textContent = 'Looking up the word…';
+    try {
+      entry = await ask({ word: el.textContent });
+      if (id !== run) return;
+      words.push(entry);
+      el.classList.add('key');
+    } catch (e) { return $('panel').textContent = e.message; }
+  }
+  show(entry);
+}
+
+async function show(w) {
+  $('panel').innerHTML = `<h2>${esc(w.term)}</h2><div id="pic"></div>
+    <h3>Literary meaning</h3><p>${esc(w.meaning)}</p>
+    <h3>Symbolism</h3>${list(w.symbolism)}
+    <h3>Allusion</h3><p>${esc(w.allusion || 'None identified.')}</p>
+    <h3>Intertextual meaning</h3><p>${esc(w.intertext || 'None identified.')}</p>`;
+  const pic = $('pic');
+  try {
+    const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(w.image || w.term));
+    const d = await r.json();
+    if (d.thumbnail) pic.innerHTML = `<img src="${esc(d.thumbnail.source)}" alt="${esc(d.title)}"><small><a style="color:#b9d4f5" href="${esc(d.content_urls.desktop.page)}" target="_blank">Image from Wikipedia</a></small>`;
+  } catch { /* the picture is optional */ }
+}
+
+function reset() {
+  run++;
+  words = [];
+  $('poem').hidden = false;
+  $('poemView').hidden = true;
+  $('results').innerHTML = $('status').textContent = '';
+  $('panel').textContent = 'Highlighted words and their meanings will appear here.';
+}
+
+$('go').onclick = analyze;
+$('edit').onclick = () => { reset(); $('poem').select(); };
+$('poem').addEventListener('paste', () => setTimeout(() => { reset(); analyze(); }));
+$('poem').addEventListener('input', () => run++);
+$('poemView').onclick = e => pick(e.target);
+$('poemView').onkeydown = e => { if (e.key === 'Enter') pick(e.target); };
+document.querySelectorAll('.ai').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.ai').forEach(x => x.classList.toggle('on', x === b));
+  provider = b.dataset.ai;
+  if ($('poem').value.trim()) { reset(); analyze(); }
+});
+</script>
+</body>
+</html>
