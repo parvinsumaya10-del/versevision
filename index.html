@@ -156,5 +156,36 @@ document.querySelectorAll('.ai').forEach(b => b.onclick = () => {
   if ($('poem').value.trim()) { reset(); analyze(); }
 });
 </script>
+<script>
+const pop = document.createElement('div');
+pop.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;max-height:40vh;overflow:auto;background:#fff;color:#14213a;border:2px solid #c99a4e;border-radius:10px;padding:14px 18px;z-index:9';
+pop.hidden = true;
+document.body.append(pop);
+
+function popup(title, text) {
+  const b = document.createElement('b'), p = document.createElement('p'), x = document.createElement('button');
+  b.textContent = title;
+  p.textContent = text;
+  x.textContent = 'Close';
+  x.onclick = () => pop.hidden = true;
+  pop.replaceChildren(b, p, x);
+  pop.hidden = false;
+}
+
+$('poemView').onclick = async e => {
+  const el = e.target;
+  if (!el.classList.contains('w')) return;
+  popup(el.textContent, 'Looking up…');
+  await pick(el);
+  const entry = find(el.textContent);
+  popup(el.textContent, entry ? entry.meaning : $('panel').textContent);
+};
+
+new MutationObserver(() => document.querySelectorAll('#poemView .key').forEach(el => {
+  if (/^(of|the|a|an|and|to|in)$/i.test(el.textContent)) el.classList.remove('key');
+})).observe($('poemView'), { childList: true });
+
+$('edit').addEventListener('click', () => pop.hidden = true);
+</script>
 </body>
 </html>
