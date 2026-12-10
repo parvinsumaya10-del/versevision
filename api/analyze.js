@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
 
   const task = word
     ? `Explain the word "${String(word).slice(0, 60)}" in this poem. Return JSON: ${WORD}`
-    : `Analyze this poem. Return JSON: {"words":[${WORD}],"themes":[""],"interpretation":"","figures":[{"name":"","quote":"","effect":""}],"questions":["",""]}. Include every significant word (at most 15) and exactly 5 critical questions.`;
+    : `Analyze this poem. Return JSON: {"words":[${WORD}],"themes":[""],"interpretation":"","figures":[{"name":"","quote":"","effect":""}],"questions":["Question? Answer: ..."]}. Include every significant word (at most 15) and exactly 5 critical questions, each followed in the same string by "Answer:" and a 2-3 sentence answer.`;
 
   try {
     const r = await fetch(ai.url, {
