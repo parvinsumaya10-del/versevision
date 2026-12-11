@@ -3,8 +3,7 @@ const AI = {
   gemini:   { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: 'GEMINI_API_KEY', model: process.env.GEMINI_MODEL || 'gemini-3.8-flash' },
   deepseek: { url: 'https://api.deepseek.com/chat/completions', key: 'DEEPSEEK_API_KEY', model: process.env.DEEPSEEK_MODEL || 'deepseek-flash' }
 };
-const WORD = '{"term":"word exactly as in the poem","meaning":"one short sentence in very simple English","symbolism":["symbol: 2-3 sentences linking it to this poem"],"allusion":"3-5 sentences: the myth, scripture, history or literature referred to, and why it matters here","intertext":"2-3 sentences on connections with other works","image":"English Wikipedia article title"}';
-
+const WORD = '{"term":"word exactly as in the poem","meaning":"one short sentence in very simple English","symbolism":["3 to 4 different symbolic meanings, each a separate string of 2 sentences covering literal, cultural, mythic or religious, and poem-specific senses where they truly apply"],"allusion":"3-5 sentences on what is referred to and why it matters here","intertext":"2-3 sentences on connections with other works","image":"English Wikipedia article title"}';
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
   const { poem, provider, word } = req.body || {};
