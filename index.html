@@ -265,5 +265,42 @@ new MutationObserver(() => {
   }).observe($('results'), { childList: true });
 }
 </script>
+<style>
+#report { display: none; }
+@media print {
+  body { background: #fff; color: #000; }
+  body > * { display: none !important; }
+  body > #report { display: block !important; }
+  #report * { color: #000 !important; background: none !important; }
+  #report img { max-width: 60%; }
+}
+</style>
+<script>
+new MutationObserver(() => {
+  const box = $('results');
+  if (!box.querySelector('details') || box.querySelector('.pdf')) return;
+  const button = document.createElement('button');
+  button.className = 'pdf';
+  button.textContent = 'Save as PDF';
+  button.style.marginTop = '12px';
+  button.onclick = () => {
+    $('report')?.remove();
+    const copy = box.cloneNode(true);
+    copy.querySelector('.pdf').remove();
+    copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    copy.querySelectorAll('details').forEach(el => el.open = true);
+    const report = document.createElement('div');
+    report.id = 'report';
+    report.innerHTML = `<h2>VerseVision</h2><p style="white-space:pre-wrap">${esc($('poem').value)}</p>` +
+      copy.innerHTML + '<h2>Word notes</h2>' +
+      words.map(w => `<h3>${esc(w.term)}</h3><p>${esc(w.meaning)}</p>${list(w.symbolism)}
+        <p><b>Allusion:</b> ${esc(w.allusion)}</p><p><b>Intertext:</b> ${esc(w.intertext)}</p>`).join('') +
+      '<p><i>AI-generated analysis. Check allusions and sources.</i></p>';
+    document.body.append(report);
+    window.print();
+  };
+  box.append(button);
+}).observe($('results'), { childList: true });
+</script>
 </body>
 </html>
