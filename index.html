@@ -241,5 +241,29 @@ new MutationObserver(() => {
   };
 }
 </script>
+<script>
+{
+  const text = x => typeof x === 'string' ? x : Object.values(x).join(': ');
+  const earlier = ask;
+  ask = async extra => {
+    const d = await earlier(extra);
+    [d, ...(d.words || [])].forEach(w => {
+      if (w.symbolism) w.symbolism = [].concat(w.symbolism).map(text);
+    });
+    return d;
+  };
+
+  new MutationObserver(() => {
+    if ($('status').textContent.startsWith('AI analysis')) $('status').textContent = '';
+  }).observe($('status'), { childList: true });
+
+  new MutationObserver(() => {
+    const box = $('results');
+    if (!box.querySelector('details') || $('allsym')) return;
+    box.insertAdjacentHTML('beforeend', '<details open id="allsym"><summary>Symbolism</summary>' +
+      words.map(w => `<p><b>${esc(w.term)}</b></p>${list(w.symbolism)}`).join('') + '</details>');
+  }).observe($('results'), { childList: true });
+}
+</script>
 </body>
 </html>
