@@ -224,5 +224,22 @@ new MutationObserver(() => {
   box.prepend(top);
 }).observe($('results'), { childList: true });
 </script>
+<style>#pic { display: none; }</style>
+<script>
+{
+  const earlierAsk = ask;
+  ask = async extra => {
+    const d = await earlierAsk(extra);
+    if (d.questions) {
+      d.questions = [].concat(d.questions).map(q => {
+        if (typeof q === 'string') return q;
+        const [question, ...answer] = Object.values(q);
+        return question + ' Answer: ' + answer.join(' ');
+      });
+    }
+    return d;
+  };
+}
+</script>
 </body>
 </html>
