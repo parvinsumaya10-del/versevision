@@ -1,3 +1,19 @@
+// Retry when the AI service is busy
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (url, options) => {
+  const body = JSON.parse(options.body);
+  const gemini = url.includes('googleapis');
+  const models = gemini
+    ? [body.model, body.model, 'gemini-3.5-flash-lite', 'gemini-3.8-flash']
+    : [body.model, body.model, body.model];
+  let response;
+  for (let i = 0; i < models.length; i++) {
+    response = await originalFetch(url, { ...options, body: JSON.stringify({ ...body, model: models[i] }) });
+    if (response.status !== 503) break;
+    if (i < models.length - 1) await new Promise(done => setTimeout(done, 2000 * (i + 1)));
+  }
+  return response;
+};
 const AI = {
   chatgpt:  { url: 'https://api.openai.com/v1/chat/completions', key: 'OPENAI_API_KEY', model: process.env.OPENAI_MODEL || 'gpt-6-luna' },
   gemini:   { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: 'GEMINI_API_KEY', model: process.env.GEMINI_MODEL || 'gemini-3.8-flash' },
